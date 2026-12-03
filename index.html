@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172d32">
+  <meta name="description" content="Panel para gestionar riesgos, controles y acciones de responsabilidad social con referencias de COBIT 2019.">
+  <title>Nexo Social · Gestión de riesgos</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%23172d32'/%3E%3Cpath fill='none' stroke='%23d9edc2' stroke-width='5' d='M11 29V11l18 18V11'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body id="app">
+  <a class="skip-link" href="#main-content">Saltar al contenido</a>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Navegación principal">
+      <div class="brand" aria-label="Nexo Social">
+        <span class="brand-mark" aria-hidden="true"><i></i><b></b></span>
+        <span>Nexo <strong>Social</strong></span>
+      </div>
+      <nav class="main-nav" aria-label="Secciones">
+        <button class="nav-item" type="button" data-view="panel" aria-current="page"><i class="icon icon-grid" aria-hidden="true"></i><span>Panel</span></button>
+        <button class="nav-item" type="button" data-view="riesgos"><i class="icon icon-list" aria-hidden="true"></i><span>Registro de riesgos</span></button>
+        <button class="nav-item" type="button" data-view="objetivos"><i class="icon icon-target" aria-hidden="true"></i><span>Objetivos COBIT</span></button>
+      </nav>
+      <div class="sidebar-foot"><span class="framework-icon" aria-hidden="true"><i class="icon icon-book"></i></span><div><span>Marco de referencia</span><strong>COBIT 2019</strong></div></div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar"><div class="breadcrumb" aria-label="Ubicación"><span>Responsabilidad social</span><span class="crumb-separator" aria-hidden="true">/</span><strong id="crumb-current">Panel</strong></div><span class="local-indicator"><i aria-hidden="true"></i>Demo · Datos locales</span></header>
+      <main id="main-content" tabindex="-1">
+        <section class="page" data-page="panel" aria-labelledby="panel-title">
+          <header class="page-head"><div><h1 id="panel-title">Panel de seguimiento</h1><p>Riesgos y acciones de tus programas de responsabilidad social.</p></div><button type="button" class="btn btn-primary" data-action="new-risk"><i class="icon icon-plus" aria-hidden="true"></i>Nuevo riesgo</button></header>
+          <div class="metrics" aria-label="Indicadores del registro">
+            <article class="metric-card"><span class="metric-icon mint" aria-hidden="true"><i class="icon icon-list"></i></span><h2>Riesgos registrados</h2><strong id="metric-total" class="metric-value">—</strong></article>
+            <article class="metric-card"><span class="metric-icon peach" aria-hidden="true"><i class="icon icon-warning">!</i></span><h2>Exposición alta o crítica</h2><strong id="metric-high" class="metric-value">—</strong></article>
+            <article class="metric-card"><span class="metric-icon lilac" aria-hidden="true"><i class="icon icon-task"></i></span><h2>Acciones pendientes</h2><strong id="metric-actions" class="metric-value">—</strong></article>
+          </div>
+          <div class="overview">
+            <article class="panel-card matrix-card" aria-labelledby="matrix-title">
+              <div class="panel-head"><div><h2 id="matrix-title">Matriz de riesgo residual</h2><p id="heatmap-hint">Selecciona una celda para consultar sus riesgos.</p></div></div>
+              <div class="matrix-frame">
+                <span class="axis-y">Probabilidad</span>
+                <div class="ticks-y" aria-hidden="true"><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span></div>
+                <div id="heatmap" class="heatmap" role="group" aria-label="Riesgos por probabilidad e impacto" aria-describedby="heatmap-hint"></div>
+                <div class="ticks-x" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
+                <span class="axis-x">Impacto</span>
+              </div>
+              <div class="matrix-legend" aria-label="Niveles de riesgo"><span><i data-level="bajo"></i>Bajo</span><span><i data-level="medio"></i>Moderado</span><span><i data-level="alto"></i>Alto</span><span><i data-level="critico"></i>Crítico</span></div>
+            </article>
+            <article class="panel-card priority-card" aria-labelledby="priority-title"><div class="panel-head"><div><h2 id="priority-title">Riesgos prioritarios</h2><p>Ordenados por su exposición residual.</p></div></div><div id="priority-list" class="priority-list"></div><div class="priority-footer"><button type="button" class="btn btn-secondary" data-view="riesgos">Ver registro completo</button></div></article>
+          </div>
+        </section>
+        <section class="page record-page" data-page="riesgos" aria-labelledby="risk-title" hidden>
+          <header class="page-head"><div><h1 id="risk-title">Registro de riesgos</h1><p>Consulta los escenarios que afectan a tus grupos de interés.</p></div><button type="button" class="btn btn-primary" data-action="new-risk"><i class="icon icon-plus" aria-hidden="true"></i>Nuevo riesgo</button></header>
+          <nav class="context-nav" aria-label="Registro y seguimiento"><button data-view="riesgos" aria-current="page">Riesgos</button><button data-view="controles">Controles</button><button data-view="acciones">Acciones</button></nav>
+          <div id="risk-tools" class="reg-tools"></div><div id="risk-list" class="reg-results"></div>
+        </section>
+        <section class="page record-page" data-page="controles" aria-labelledby="controls-title" hidden>
+          <header class="page-head"><div><h1 id="controls-title">Pruebas de controles</h1><p>Revisa los resultados y la evidencia de cada control.</p></div></header>
+          <nav class="context-nav" aria-label="Registro y seguimiento"><button data-view="riesgos">Riesgos</button><button data-view="controles" aria-current="page">Controles</button><button data-view="acciones">Acciones</button></nav>
+          <div id="control-tools" class="reg-tools"></div><div id="control-list" class="reg-results"></div>
+        </section>
+        <section class="page record-page" data-page="acciones" aria-labelledby="actions-title" hidden>
+          <header class="page-head"><div><h1 id="actions-title">Plan de acción</h1><p>Da seguimiento a responsables, vencimientos y evidencias de cierre.</p></div></header>
+          <nav class="context-nav" aria-label="Registro y seguimiento"><button data-view="riesgos">Riesgos</button><button data-view="controles">Controles</button><button data-view="acciones" aria-current="page">Acciones</button></nav>
+          <div id="action-tools" class="reg-tools"></div><div id="action-list" class="reg-results"></div>
+        </section>
+        <section class="page" data-page="objetivos" aria-labelledby="objectives-title" hidden>
+          <header class="page-head"><div><h1 id="objectives-title">Objetivos COBIT</h1><p>Explora los objetivos de COBIT 2019 y su relación con la responsabilidad social.</p></div></header>
+          <div id="objective-tools" class="reg-tools"></div><div id="objective-list" class="reg-results"></div>
+        </section>
+        <noscript>Activa JavaScript para gestionar riesgos, controles y acciones en este panel.</noscript>
+      </main>
+    </div>
+  </div>
+  <dialog id="app-dialog" aria-label="Detalle del registro"><div id="dialog-content"></div></dialog>
+  <div id="app-status" class="live-status" role="status" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>
