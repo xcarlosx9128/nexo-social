@@ -20,6 +20,7 @@
       </div>
       <nav class="main-nav" aria-label="Secciones">
         <button class="nav-item" type="button" data-view="panel" aria-current="page"><i class="icon icon-grid" aria-hidden="true"></i><span>Panel</span></button>
+        <button class="nav-item" type="button" data-view="elementos"><i class="icon icon-grid" aria-hidden="true"></i><span>Elementos</span></button>
         <button class="nav-item" type="button" data-view="riesgos"><i class="icon icon-list" aria-hidden="true"></i><span>Registro de riesgos</span></button>
         <button class="nav-item" type="button" data-view="objetivos"><i class="icon icon-target" aria-hidden="true"></i><span>Objetivos COBIT</span></button>
       </nav>
@@ -49,6 +50,10 @@
             </article>
             <article class="panel-card priority-card" aria-labelledby="priority-title"><div class="panel-head"><div><h2 id="priority-title">Riesgos prioritarios</h2><p>Ordenados por su exposición residual.</p></div></div><div id="priority-list" class="priority-list"></div><div class="priority-footer"><button type="button" class="btn btn-secondary" data-view="riesgos">Ver registro completo</button></div></article>
           </div>
+        </section>
+        <section class="page record-page" data-page="elementos" aria-labelledby="element-title" hidden>
+          <header class="page-head"><div><h1 id="element-title">Elementos de la empresa</h1><p>Selecciona un elemento para consultar o registrar sus riesgos.</p></div><button type="button" class="btn btn-primary" data-action="new-element">Nuevo elemento</button></header>
+          <div id="element-list" class="reg-results"></div>
         </section>
         <section class="page record-page" data-page="riesgos" aria-labelledby="risk-title" hidden>
           <header class="page-head"><div><h1 id="risk-title">Registro de riesgos</h1><p>Consulta los escenarios que afectan a tus grupos de interés.</p></div><button type="button" class="btn btn-primary" data-action="new-risk"><i class="icon icon-plus" aria-hidden="true"></i>Nuevo riesgo</button></header>

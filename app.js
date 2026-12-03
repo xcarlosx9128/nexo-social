@@ -16,7 +16,14 @@
   const baseKey = "nexo-social.cobit2019.v1";
   let storageKey = baseKey;
   let limit = 9, companies = [], activeCompany = "";
-  const titles = {panel: "Panel", riesgos: "Registro de riesgos", controles: "Controles y pruebas", acciones: "Acciones", objetivos: "Objetivos COBIT"};
+  const titles = {panel: "Panel", elementos: "Elementos", riesgos: "Registro de riesgos", controles: "Controles y pruebas", acciones: "Acciones", objetivos: "Objetivos COBIT"};
+  const elementTypes = ["Proceso","Aplicación","Información","Servicio","Infraestructura","Equipo humano","Estructura organizativa","Política o procedimiento","Otro"];
+  const demoElements = [
+    {id:"E-001",name:"Portal de becas",type:"Aplicación"},
+    {id:"E-002",name:"Expedientes de beneficiarios",type:"Información"},
+    {id:"E-003",name:"Equipo de voluntariado",type:"Equipo humano"}
+  ];
+  let elements = [];
   const filters = {risk: "", level: "", domain: "", square: null, objective: "", catalog: "", catalogDomain: "", control: "", action: "", actionState: ""};
   let view = "panel";
   let storageWarning = "";
@@ -64,16 +71,27 @@
     ];
   }
   function load() {
-    risks=activeCompany?[]:fresh();demo=!activeCompany;storageWarning="";
+    elements=activeCompany?[]:demoElements.map(e=>({...e}));
+    const examples=activeCompany?[]:fresh().map((r,i)=>({...r,elementId:demoElements[i].id}));
+    risks=examples;demo=!activeCompany;storageWarning="";
     try {
       const value=localStorage.getItem(storageKey);
       if(!value) return;
       const saved=JSON.parse(value);
-      if(saved.version!==1 || !Array.isArray(saved.risks) || !saved.risks.every(r =>
+      if(![1,2].includes(saved.version) || !Array.isArray(saved.risks) || !saved.risks.every(r =>
         r && typeof r.title==="string" && objectives.has(r.objective) &&
         [r.ip,r.ii,r.rp,r.ri].every(n=>Number.isInteger(n)&& n>=1 && n<=5) &&
         Array.isArray(r.controls) && r.controls.every(c=>Array.isArray(c.tests)) && Array.isArray(r.actions))) {
         throw new Error("Formato no reconocido");
+      }
+      if(saved.version===2){
+        if(!Array.isArray(saved.elements)||!saved.elements.every(e=>e && typeof e.id==="string" && typeof e.name==="string" && typeof e.type==="string"))throw new Error("Inventario no reconocido");
+        elements=saved.elements;
+      }else{
+        for(const r of saved.risks){
+          const example=examples.find(x=>x.id===r.id && x.title===r.title);
+          r.elementId=example?.elementId||"";
+        }
       }
       risks=saved.risks;demo=saved.demo!==false;
     } catch {
@@ -87,7 +105,7 @@
   }
   function save() {
     try {
-      localStorage.setItem(storageKey,JSON.stringify({version:1,demo,risks}));
+      localStorage.setItem(storageKey,JSON.stringify({version:2,demo,risks,elements}));
       storageWarning="";
     } catch {
       storageWarning="Los cambios se conservan en esta sesión. El navegador no permite guardarlos en este dispositivo.";
@@ -129,6 +147,7 @@
     if(focus) {const heading=document.querySelector('[data-page="'+view+'"] h1');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}window.scrollTo({top:0,behavior:"instant"});}
   }
   function render() {
+    if(view==="elementos") elementRegister();
     if(view==="panel") panel();
     if(view==="riesgos") riskRegister(true);
     if(view==="objetivos") objectiveRegister(true);
@@ -164,6 +183,31 @@
     t.append(el("thead","",tr),body);return el("div","table-scroll",t);
   }
   function domainFilters(first) {return [["",first],...Object.keys(domains).map(k=>[k,k+" · "+domains[k][0]])];}
+  function elementLabel(id) {
+    const e=elements.find(x=>x.id===id);
+    return e ? e.name+" · "+e.type : "Pendiente de vincular";
+  }
+  function elementRegister() {
+    const rows=elements.map(e=>[button(e.name,()=>elementDetail(e),"btn btn-quiet risk-title-button"),e.type,
+      String(risks.filter(r=>r.elementId===e.id).length),button("Registrar riesgo",()=>riskForm(null,e.id))]);
+    put("element-list",rows.length?table(["Elemento","Tipo","Riesgos vinculados","Acción"],rows):empty("Registra el primer elemento de esta empresa para asociarle riesgos."));
+  }
+  function elementDetail(e) {
+    const linked=risks.filter(r=>r.elementId===e.id);
+    dialog(e.name,e.id+" · "+e.type,fragment(
+      button("Registrar riesgo",()=>riskForm(null,e.id),"btn btn-primary"),
+      section("Riesgos vinculados",linked.length?table(["Riesgo","Objetivo COBIT","Residual"],linked.map(r=>[
+        button(r.title,()=>riskDetail(r),"btn btn-quiet"),r.objective,badge(score(r))])):empty("Este elemento aún no tiene riesgos registrados."))));
+  }
+  function elementForm(afterSave=elementDetail) {
+    formDialog({title:"Nuevo elemento",kind:"Inventario de la empresa",saveLabel:"Guardar elemento",
+      fields:[["name","Nombre del elemento","text","",null,true],["type","Tipo de elemento","select","",[["","Seleccionar tipo"],...elementTypes]]],
+      onSave(data){
+        if(elements.some(e=>normal(e.name)===normal(data.name)&&e.type===data.type))return "Ya existe un elemento con ese nombre y tipo.";
+        const e={...data,id:nextId("E",elements.map(x=>x.id))};
+        elements.push(e);save();afterSave(e);announce(storageWarning||"Elemento registrado.");
+      }});
+  }
   function riskRegister(tools) {
     if(tools){
       const search=searchBox("Buscar riesgo, código o responsable",filters.risk,q=>{filters.risk=q;riskRegister(false);});
@@ -181,7 +225,7 @@
       (!filters.objective||r.objective===filters.objective) && (!filters.square || (r.rp===filters.square[0]&&r.ri===filters.square[1])))
       .sort((a,b)=>score(b)-score(a)||a.id.localeCompare(b.id));
     put("risk-list",rows.length ? table(["Riesgo","Objetivo","Responsable","Inherente","Residual","Acciones abiertas"],
-      rows.map(r=>[el("div","",el("small","risk-code",r.id),button(r.title,()=>riskDetail(r),"btn btn-quiet risk-title-button")),r.objective,r.owner,badge(r.ip*r.ii),badge(score(r)),String(openCount(r))])) :
+      rows.map(r=>[el("div","",el("small","risk-code",r.id),button(r.title,()=>riskDetail(r),"btn btn-quiet risk-title-button"),el("div","",elementLabel(r.elementId))),r.objective,r.owner,badge(r.ip*r.ii),badge(score(r)),String(openCount(r))])) :
       empty("Ningún riesgo coincide con los filtros seleccionados."));
   }
   function objectiveRegister(tools) {
@@ -231,6 +275,7 @@
   function riskDetail(r, message="") {
     const objective=objectives.get(r.objective);
     const intro=el("div","detail-grid",
+      item("Elemento y tipo",elementLabel(r.elementId)),
       item("Riesgo inherente",el("span","",r.ip+" × "+r.ii+" = ",badge(r.ip*r.ii))),
       item("Riesgo residual",el("span","",r.rp+" × "+r.ri+" = ",badge(score(r)))),
       item("Límite de apetito · "+limit,score(r)>limit?"Supera el límite":"Dentro del límite"),
@@ -295,11 +340,13 @@
   function saveAndOpen(r,message) {
     save();riskDetail(r,message);announce(storageWarning||message);
   }
-  function riskForm(r=null) {
+  function riskForm(r=null,elementId="") {
+    if(!elements.length){elementForm(e=>riskForm(r,e.id));return;}
     const optionsObjective=[["","Seleccionar objetivo"],...catalog.map(o=>[o.id,o.id+" · "+o.name])];
     const scale=[["","Seleccionar"],...Array.from({length:5},(_,i)=>String(i+1))];
     const prop=k=>r?.[k]??"";
     const fields=[
+      ["elementId","Elemento afectado","select",elementId||prop("elementId"),[["","Seleccionar elemento"],...elements.map(e=>[e.id,elementLabel(e.id)])],true],
       ["title","Nombre del riesgo","text",prop("title"),null,true],
       ["objective","Objetivo COBIT 2019","select",prop("objective"),optionsObjective],
       ["owner","Responsable del riesgo","text",prop("owner")],
@@ -379,7 +426,7 @@
         if(companies.some(c=>normal(c.name)===normal(data.name)))return "Ya existe una empresa con ese nombre.";
         const item={id:crypto.randomUUID(),name:data.name,scope:data.scope,limit:Number(data.appetite)};
         try{localStorage.setItem(baseKey+".companies",JSON.stringify([...companies,item]));}catch{return "No se pudo guardar. Compruebe el almacenamiento del navegador.";}
-        companies.push(item);$("app-dialog").close();switchTo(item.id);announce("Empresa creada. Registre su primer riesgo.");
+        companies.push(item);$("app-dialog").close();switchTo(item.id);go("elementos");announce("Empresa creada. Registre su primer elemento.");
       }}),"btn btn-secondary"));
     bar.insertBefore(group,indicator);
     function switchTo(id){
@@ -401,6 +448,7 @@
     document.addEventListener("click",event=>{
       if(!(event.target instanceof Element))return;
       const action=event.target.closest("[data-action]");
+      if(action?.dataset.action==="new-element"){elementForm();return;}
       if(action?.dataset.action==="new-risk"){riskForm();return;}
       const nav=event.target.closest("[data-view]");
       if(nav){
