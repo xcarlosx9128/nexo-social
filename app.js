@@ -17,7 +17,7 @@
   let storageKey = baseKey;
   let limit = 9, companies = [], activeCompany = "";
   const titles = {panel: "Panel", elementos: "Elementos", riesgos: "Registro de riesgos", controles: "Controles y pruebas", acciones: "Acciones", objetivos: "Objetivos COBIT"};
-  const elementTypes = ["Proceso","Aplicación","Información","Servicio","Infraestructura","Equipo humano","Estructura organizativa","Política o procedimiento","Otro"];
+  const elementTypes = ["Información","Físico","Aplicación","Infraestructura","Servicio","Proceso","Equipo humano","Estructura organizativa","Política o procedimiento","Otro"];
   const demoElements = [
     {id:"E-001",name:"Portal de becas",type:"Aplicación"},
     {id:"E-002",name:"Expedientes de beneficiarios",type:"Información"},
@@ -134,7 +134,8 @@
     node.addEventListener("change",()=>onChange(node.value));return node;
   }
   function go(next, focus=true) {
-    if(!(next in titles))return;
+    if(!Object.hasOwn(titles,next))return;
+    if(focus && location.hash!=="#"+next)history.pushState(null,"","#"+next);
     view=next;
     for(const page of document.querySelectorAll("[data-page]"))page.hidden=page.dataset.page!==view;
     for(const nav of document.querySelectorAll("[data-view]")){
@@ -441,7 +442,7 @@
       for(const k of Object.keys(filters))filters[k]=k==="square"?null:"";
       load();go("panel",false);
     }
-    select.addEventListener("change",()=>switchTo(select.value));switchTo(activeCompany);
+    select.addEventListener("change",()=>{switchTo(select.value);go("panel");});switchTo(activeCompany);
   }
   function init() {
     companySetup();
@@ -464,7 +465,12 @@
       const bounds=d.getBoundingClientRect();
       if(e.clientX<bounds.left || e.clientX>bounds.right || e.clientY<bounds.top || e.clientY>bounds.bottom)d.close();
     });
-    go("panel",false);
+    function openLocation(){
+      const requested=location.hash.slice(1);
+      go(Object.hasOwn(titles,requested)?requested:"panel",false);
+    }
+    window.addEventListener("hashchange",openLocation);
+    openLocation();
     if(storageWarning)announce(storageWarning);
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
