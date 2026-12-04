@@ -70,13 +70,76 @@
       {id:"R-003",objective:"APO07",title:"Pérdida de conocimiento del voluntariado",scenario:"La rotación de coordinadores interrumpe el relevo de actividades comunitarias.",consequence:"Los participantes podrían perder fechas de acompañamiento o recibir instrucciones inconsistentes.",owner:"Coordinación de Voluntariado",ip:3,ii:3,rp:2,ri:2,controls:[],actions:[]}
     ];
   }
+  function expandDemo() {
+    const elementInventory=[
+      ["Servidor de recepción","Físico"],["Enlace de internet del campus","Infraestructura"],
+      ["Mesa de ayuda al postulante","Servicio"],["Evaluación de postulaciones","Proceso"],
+      ["Comité de selección","Estructura organizativa"],["Protocolo de publicación de resultados","Política o procedimiento"]
+    ];
+    const elementIds=elementInventory.map(([name,type])=>{
+      const existing=elements.find(e=>normal(e.name)===normal(name)&&e.type===type);
+      if(existing)return existing.id;
+      const id=nextId("E",elements.map(e=>e.id));
+      elements.push({id,name,type});return id;
+    });
+    const scenarios=[
+      {elementId:"E-001",objective:"APO14",title:"Postulación guardada sin anexos",owner:"Equipo del Portal",
+        scenario:"Se confirma el envío aunque uno de los anexos todavía se está cargando.",consequence:"El comité podría descartar un expediente que el postulante cree completo.",ip:4,ii:4,rp:2,ri:3,
+        control:"Validación de anexos antes de confirmar",activity:"Comparar los anexos recibidos con la lista exigida antes de emitir la constancia.",
+        result:"Sin excepciones",evidence:"SIM-03. En 15 envíos de prueba se bloqueó la confirmación de los tres que tenían anexos pendientes."},
+      {elementId:elementIds[0],objective:"DSS04",title:"Apagado del servidor durante la recepción",owner:"Infraestructura de TI",
+        scenario:"Un corte eléctrico agota la batería de respaldo durante el registro de solicitudes.",consequence:"Se detiene la atención y deben recuperarse las solicitudes en curso.",ip:4,ii:5,rp:3,ri:4,
+        control:"Ensayo de autonomía del respaldo eléctrico",activity:"Medir con carga la autonomía de la batería y ensayar el apagado ordenado.",
+        result:"Con excepciones",evidence:"SIM-04. La batería sostuvo 12 minutos frente a los 20 previstos.",
+        action:"Sustituir la batería y repetir la prueba con carga",due:"2026-12-10"},
+      {elementId:elementIds[1],objective:"BAI04",title:"Saturación de la conexión en hora punta",owner:"Redes y Comunicaciones",
+        scenario:"Las cargas simultáneas de documentos superan la capacidad del enlace del campus.",consequence:"Los módulos de apoyo presencial dejan de confirmar envíos antes del cierre.",ip:5,ii:4,rp:3,ri:3,
+        control:"Prueba de carga del enlace",activity:"Simular envíos concurrentes y medir el tiempo de confirmación desde los módulos.",
+        result:"Con excepciones",evidence:"SIM-05. Seis de 40 confirmaciones superaron un minuto.",
+        action:"Reservar ancho de banda para los módulos de postulación",due:"2026-12-12"},
+      {elementId:elementIds[2],objective:"DSS02",title:"Consultas urgentes sin respuesta",owner:"Mesa de Ayuda",
+        scenario:"Las consultas de acceso quedan en la cola general durante el último día.",consequence:"Estudiantes que requieren asistencia podrían perder el plazo.",ip:4,ii:4,rp:2,ri:3,
+        control:"Turno de atención de casos urgentes",activity:"Clasificar consultas de acceso y comprobar los tiempos de primera respuesta.",
+        result:"Sin excepciones",evidence:"SIM-06. Las diez consultas urgentes de la muestra recibieron respuesta dentro del plazo.",
+        action:"Asignar un turno de refuerzo para el cierre",due:"2026-11-30",closedOn:"2026-11-28",closure:"Acta SIM-MA. El rol de guardia fue aprobado y comunicado a la mesa de ayuda."},
+      {elementId:elementIds[3],objective:"DSS06",title:"Puntaje calculado con ponderaciones anteriores",owner:"Secretaría de Becas",
+        scenario:"La hoja de evaluación aplica los pesos de la convocatoria anterior.",consequence:"El orden de mérito podría asignar becas a postulantes distintos de los que corresponden.",ip:4,ii:5,rp:3,ri:5,
+        control:"Recálculo independiente de puntajes",activity:"Comparar una muestra de calificaciones con la rúbrica aprobada.",
+        result:"No efectivo",evidence:"SIM-07. Se detectaron diferencias en cuatro de doce expedientes recalculados.",
+        action:"Corregir la plantilla y recalcular los expedientes afectados",due:"2026-12-01"},
+      {elementId:elementIds[4],objective:"EDM01",title:"Decisión de adjudicación sin acta aprobada",owner:"Secretaría del Comité",
+        scenario:"Se comunica una adjudicación antes de documentar la votación del comité.",consequence:"Una apelación podría quedar sin respaldo sobre los criterios utilizados.",ip:3,ii:4,rp:1,ri:3,
+        control:"Verificación del acta antes de publicar",activity:"Exigir el acta firmada y cotejarla con la lista final.",
+        result:"Sin excepciones",evidence:"SIM-08. Las cinco adjudicaciones revisadas coincidieron con sus actas firmadas."},
+      {elementId:elementIds[5],objective:"APO13",title:"Publicación de identificadores personales",owner:"Comunicaciones",
+        scenario:"La lista pública se exporta con números completos de documento.",consequence:"Se exponen datos personales de postulantes y beneficiarios.",ip:4,ii:5,rp:2,ri:4,
+        control:"Revisión de la versión pública",activity:"Verificar el enmascaramiento de los identificadores antes de autorizar la publicación.",
+        result:"Sin excepciones",evidence:"SIM-09. Los 30 registros de la lista de ensayo mostraron únicamente los códigos públicos.",
+        action:"Aprobar la plantilla de resultados con códigos públicos",due:"2026-12-02",closedOn:"2026-12-01",closure:"Acta SIM-PU. Se aprobó la plantilla revisada por Protección de Datos."}
+    ];
+    const controls=risks.flatMap(r=>r.controls);
+    const testIds=controls.flatMap(c=>c.tests.map(t=>t.id));
+    const controlIds=controls.map(c=>c.id),actionIds=risks.flatMap(r=>r.actions.map(a=>a.id));
+    for(const {control,activity,result,evidence,action,due,closedOn,closure,...risk} of scenarios){
+      const cid=nextId("C",controlIds),pid=nextId("P",testIds);
+      controlIds.push(cid);testIds.push(pid);
+      const actions=[];
+      if(action){
+        const id=nextId("A",actionIds);actionIds.push(id);
+        actions.push({id,name:action,owner:risk.owner,due,closedOn:closedOn||"",evidence:closure||""});
+      }
+      risks.push({...risk,id:nextId("R",risks.map(r=>r.id)),actions,
+        controls:[{id:cid,name:control,description:activity,owner:risk.owner,
+          tests:[{id:pid,date:"2026-11-27",reviewer:"Auditoría interna",result,evidence}]}]});
+    }
+  }
   function load() {
     elements=activeCompany?[]:demoElements.map(e=>({...e}));
     const examples=activeCompany?[]:fresh().map((r,i)=>({...r,elementId:demoElements[i].id}));
     risks=examples;demo=!activeCompany;storageWarning="";
     try {
       const value=localStorage.getItem(storageKey);
-      if(!value) return;
+      if(!value){if(!activeCompany)expandDemo();return;}
       const saved=JSON.parse(value);
       if(![1,2].includes(saved.version) || !Array.isArray(saved.risks) || !saved.risks.every(r =>
         r && typeof r.title==="string" && objectives.has(r.objective) &&
@@ -94,6 +157,7 @@
         }
       }
       risks=saved.risks;demo=saved.demo!==false;
+      if(!activeCompany && demo && !saved.expandedDemo)expandDemo();
     } catch {
       storageWarning="No fue posible recuperar los datos del navegador. La vista muestra los datos ilustrativos.";
     }
@@ -105,7 +169,7 @@
   }
   function save() {
     try {
-      localStorage.setItem(storageKey,JSON.stringify({version:2,demo,risks,elements}));
+      localStorage.setItem(storageKey,JSON.stringify({version:2,demo,risks,elements,expandedDemo:!activeCompany}));
       storageWarning="";
     } catch {
       storageWarning="Los cambios se conservan en esta sesión. El navegador no permite guardarlos en este dispositivo.";
